@@ -1,6 +1,6 @@
 # Default to amd64-base-python to satisfy OpenSSF Scorecard Pinned-Dependencies check.
 # The true base image is always injected by builder using build.yaml.
-ARG BUILD_FROM="ghcr.io/home-assistant/amd64-base-python:3.15-alpine3.24@sha256:b0e123122cfddad4265a96f9fa97433ba6368794ca2163b58043494ef7492ba8"
+ARG BUILD_FROM="ghcr.io/home-assistant/amd64-base-python:3.15-alpine3.24@sha256:45b4a2de4fb272c51fd67dc771c9a7eb64cd463a05d84dc193865dcda6e0ea12"
 FROM ${BUILD_FROM}
 
 ENV LD_PRELOAD="/usr/local/lib/libjemalloc.so.2"
