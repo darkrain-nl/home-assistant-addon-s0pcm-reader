@@ -28,7 +28,7 @@ async def test_send_global_discovery_new_ha(mocker):
     ]
     assert status_call
     payload = json.loads(status_call[0].args[1])
-    assert payload["name"] == "S0PCM Reader Status"
+    assert payload["name"] == "Status"
     assert payload["device"]["sw_version"] == "3.0.0"
 
     startup_call = [
@@ -145,7 +145,7 @@ async def test_send_global_discovery_with_units(mocker):
 
     assert payload["unit_of_measurement"] == "°C"
     assert payload["device_class"] == "temperature"
-    assert payload["name"] == "S0PCM Reader Temperature"
+    assert payload["name"] == "Temperature"
 
 
 async def test_send_meter_discovery_split_topic():
@@ -234,3 +234,24 @@ async def test_send_meter_discovery_sanitizes_name():
         topic = call.args[0]
         if "MyWaterMeter1" in topic:
             assert "/" not in topic.split("s0pcm/")[-1].replace("MyWaterMeter1/", "MyWaterMeter1")
+
+
+async def test_global_discovery_names_omit_device_name(mocker):
+    """Verify names leave the device prefix to Home Assistant."""
+    import discovery
+
+    mocker.patch("utils.get_ha_core_version", new_callable=AsyncMock, return_value="2027.1.0")
+    context = state_module.get_context()
+    context.config = make_test_config()
+    client = AsyncMock()
+
+    await discovery.send_global_discovery(client, context)
+
+    assert [json.loads(call.args[1])["name"] for call in client.publish.call_args_list if call.args[1]] == [
+        "Status",
+        "Error",
+        "App Version",
+        "S0PCM Firmware",
+        "Startup Time",
+        "Serial Port",
+    ]
