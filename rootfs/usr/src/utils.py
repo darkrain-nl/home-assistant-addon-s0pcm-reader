@@ -1,12 +1,15 @@
 """Version detection and Supervisor API helper utilities."""
 
 import asyncio
+import functools
+import http.client
 import logging
 import os
 from pathlib import Path
 import re
+import socket
+from typing import cast
 import urllib.error
-import urllib.parse
 import urllib.request
 
 from pydantic import BaseModel, SecretStr, ValidationError
@@ -40,6 +43,57 @@ class MqttService(BaseModel):
     port: int | None = None
     username: SecretStr | None = None
     password: SecretStr | None = None
+
+
+class UnixHTTPConnection(http.client.HTTPConnection):
+    """Define an HTTP connection over a Unix socket."""
+
+    def __init__(self, host: str, *, socket_path: str, timeout: float) -> None:
+        """Initialize the connection."""
+        super().__init__(host, timeout=timeout)
+        self._socket_path = socket_path
+
+    def connect(self) -> None:
+        """Connect to the Unix socket."""
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(self._socket_path)
+
+
+class UnixSocketHandler(urllib.request.HTTPHandler):
+    """Define a urllib handler for HTTP over a Unix socket."""
+
+    def __init__(self, socket_path: str) -> None:
+        """Initialize the handler."""
+        super().__init__()
+        self._socket_path = socket_path
+
+    def http_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
+        """Open the request over the Unix socket."""
+        return self.do_open(functools.partial(UnixHTTPConnection, socket_path=self._socket_path), req)
+
+
+def has_supervisor() -> bool:
+    """Return whether the app runs under the Supervisor."""
+    return bool(os.getenv("SUPERVISOR_SOCKET") or os.getenv("SUPERVISOR_TOKEN"))
+
+
+def open_supervisor(path: str) -> http.client.HTTPResponse:
+    """Open a Supervisor API path, using TCP only without a socket."""
+    if socket_path := os.getenv("SUPERVISOR_SOCKET"):
+        return cast(
+            http.client.HTTPResponse,
+            urllib.request.build_opener(UnixSocketHandler(socket_path)).open(f"http://localhost{path}", timeout=5),
+        )
+    return cast(
+        http.client.HTTPResponse,
+        urllib.request.urlopen(
+            urllib.request.Request(
+                f"http://supervisor{path}", headers={"Authorization": f"Bearer {os.environ['SUPERVISOR_TOKEN']}"}
+            ),
+            timeout=5,
+        ),
+    )
 
 
 async def get_version() -> str:
@@ -78,17 +132,13 @@ async def get_version() -> str:
 
 async def get_mqtt_service() -> MqttService | None:
     """Fetch MQTT service credentials from the Supervisor API."""
-    token = os.getenv("SUPERVISOR_TOKEN")
-    if not token:
+    if not has_supervisor():
         return None
 
-    url = "http://supervisor/services/mqtt"
-    headers = {"Authorization": f"Bearer {token}"}
     try:
-        req = urllib.request.Request(url, headers=headers)
 
         def _fetch() -> MqttService | None:
-            with urllib.request.urlopen(req, timeout=5) as response:
+            with open_supervisor("/services/mqtt") as response:
                 if response.status == 200:
                     return SupervisorResponse[MqttService].model_validate_json(response.read()).data
                 logger.warning(f"Supervisor MQTT discovery returned HTTP {response.status}")
@@ -145,17 +195,13 @@ def parse_localized_number(value_str: str) -> float | None:
 
 async def get_ha_core_version() -> str | None:
     """Fetch Home Assistant Core version from Supervisor API."""
-    token = os.getenv("SUPERVISOR_TOKEN")
-    if not token:
+    if not has_supervisor():
         return None
 
-    url = "http://supervisor/core/info"
-    headers = {"Authorization": f"Bearer {token}"}
     try:
-        req = urllib.request.Request(url, headers=headers)
 
         def _fetch() -> str | None:
-            with urllib.request.urlopen(req, timeout=5) as response:
+            with open_supervisor("/core/info") as response:
                 if response.status == 200:
                     return SupervisorResponse[CoreInfo].model_validate_json(response.read()).data.version
             return None

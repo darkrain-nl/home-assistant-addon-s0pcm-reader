@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [5.0.12-b1] - 2026-11-15
 ### Changed
+- **Supervisor**: The app now calls the Supervisor API over its own Unix socket when available. Older Supervisors still use TCP with the token.
+- **Dependencies**: Dependency updates (pydantic v2.14.4, pyyaml v6.0.5, Home Assistant base images).
 - **Repository**: All text files, including the AppArmor profile, now use LF line endings, enforced by `.gitattributes`. The profile's content is unchanged.
 
 ## [5.0.11] - 2026-11-15
