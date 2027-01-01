@@ -81,10 +81,12 @@ def has_supervisor() -> bool:
 def open_supervisor(path: str) -> http.client.HTTPResponse:
     """Open a Supervisor API path, using TCP only without a socket."""
     if socket_path := os.getenv("SUPERVISOR_SOCKET"):
+        logger.debug(f"Supervisor API: {path} via Unix socket")
         return cast(
             http.client.HTTPResponse,
             urllib.request.build_opener(UnixSocketHandler(socket_path)).open(f"http://localhost{path}", timeout=5),
         )
+    logger.debug(f"Supervisor API: {path} via TCP")
     return cast(
         http.client.HTTPResponse,
         urllib.request.urlopen(
