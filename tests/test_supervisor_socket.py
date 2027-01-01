@@ -2,6 +2,7 @@
 
 from http.server import BaseHTTPRequestHandler
 import json
+import logging
 import os
 from socketserver import UnixStreamServer
 import threading
@@ -51,8 +52,9 @@ def supervisor_requests(mocker, tmp_path):
 
 
 @pytest.mark.parametrize("environ", [{}, {"SUPERVISOR_TOKEN": "test_token"}])
-async def test_socket_never_sends_token(supervisor_requests, mocker, environ):
+async def test_socket_never_sends_token(supervisor_requests, mocker, caplog, environ):
     """Verify every call uses the socket, with or without a token."""
+    caplog.set_level(logging.DEBUG)
     mocker.patch.dict(os.environ, environ)
     mock_tcp = mocker.patch("urllib.request.urlopen")
     recoverer = StateRecoverer(state_module.get_context(), AsyncMock())
@@ -73,6 +75,8 @@ async def test_socket_never_sends_token(supervisor_requests, mocker, environ):
         ("/core/api/states/sensor.s0pcmreader_1_total", "localhost", None),
     ]
     mock_tcp.assert_not_called()
+    assert caplog.text.count("via Unix socket") == 4
+    assert "via TCP" not in caplog.text
 
 
 async def test_socket_http_error(supervisor_requests, mocker):
@@ -97,8 +101,9 @@ async def test_unreachable_socket_does_not_use_tcp(mocker, tmp_path):
     mock_tcp.assert_not_called()
 
 
-async def test_tcp_fallback_sends_token(mocker):
+async def test_tcp_fallback_sends_token(mocker, caplog):
     """Verify TCP with the token is used when no socket is offered."""
+    caplog.set_level(logging.DEBUG)
     mocker.patch.dict(os.environ, {"SUPERVISOR_TOKEN": "test_token"}, clear=True)
     mock_tcp = mocker.patch("urllib.request.urlopen", return_value=MagicMock())
 
@@ -107,3 +112,5 @@ async def test_tcp_fallback_sends_token(mocker):
     request = mock_tcp.call_args[0][0]
     assert request.full_url == "http://supervisor/core/info"
     assert request.get_header("Authorization") == "Bearer test_token"
+    assert "Supervisor API: /core/info via TCP" in caplog.text
+    assert "test_token" not in caplog.text
