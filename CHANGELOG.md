@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [5.0.12-b3] - 2027-01-01
+## [5.0.12-b4] - 2027-01-01
 ### Changed
 - **Supervisor**: The app now calls the Supervisor API over its own Unix socket when available. Older Supervisors still use TCP with the token. The debug log shows which one is used.
 - **Dependencies**: Dependency updates (pydantic v2.14.4, pyyaml v6.0.5, Home Assistant base images).
