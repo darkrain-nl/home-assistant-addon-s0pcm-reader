@@ -39,7 +39,7 @@ async def send_global_discovery(client: aiomqtt.Client, context: AppContext) -> 
     status_unique_id = f"s0pcm_{base_topic}_status"
     status_topic = f"{discovery_prefix}/binary_sensor/{base_topic}/{status_unique_id}/config"
     status_payload = {
-        "name": "S0PCM Reader Status",
+        "name": "Status",
         "unique_id": status_unique_id,
         "device": device_info,
         "device_class": "connectivity",
@@ -58,7 +58,7 @@ async def send_global_discovery(client: aiomqtt.Client, context: AppContext) -> 
     error_unique_id = f"s0pcm_{base_topic}_error"
     error_topic = f"{discovery_prefix}/sensor/{base_topic}/{error_unique_id}/config"
     error_payload = {
-        "name": "S0PCM Reader Error",
+        "name": "Error",
         "unique_id": error_unique_id,
         "device": device_info,
         "entity_category": "diagnostic",
@@ -89,7 +89,7 @@ async def send_global_discovery(client: aiomqtt.Client, context: AppContext) -> 
                 diag_data["icon"] = "mdi:clock-outline"
 
         diag_payload = {
-            "name": f"S0PCM Reader {diag_data['name']}",
+            "name": diag_data["name"],
             "unique_id": diag_unique_id,
             "device": device_info,
             "entity_category": "diagnostic",
