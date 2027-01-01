@@ -3,10 +3,8 @@
 import asyncio
 import datetime
 import logging
-import os
 import re
 from typing import Final
-import urllib.request
 
 import aiomqtt
 from pydantic import BaseModel, TypeAdapter
@@ -47,17 +45,13 @@ class StateRecoverer:
 
     async def fetch_ha_state(self, entity_id: str) -> str | None:
         """Fetch state for an entity from Home Assistant REST API."""
-        token = os.getenv("SUPERVISOR_TOKEN")
-        if not token:
+        if not utils.has_supervisor():
             return None
 
-        url = f"http://supervisor/core/api/states/{entity_id}"
-        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
         try:
-            req = urllib.request.Request(url, headers=headers)
 
             def _fetch() -> str | None:
-                with urllib.request.urlopen(req, timeout=5) as response:
+                with utils.open_supervisor(f"/core/api/states/{entity_id}") as response:
                     if response.status == 200:
                         state = HaEntityState.model_validate_json(response.read()).state
                         if state not in ["unknown", "unavailable"]:
@@ -71,17 +65,13 @@ class StateRecoverer:
 
     async def fetch_all_ha_states(self) -> EntityStateList:
         """Fetch all entity states from Home Assistant REST API."""
-        token = os.getenv("SUPERVISOR_TOKEN")
-        if not token:
+        if not utils.has_supervisor():
             return []
 
-        url = "http://supervisor/core/api/states"
-        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
         try:
-            req = urllib.request.Request(url, headers=headers)
 
             def _fetch() -> EntityStateList:
-                with urllib.request.urlopen(req, timeout=5) as response:
+                with utils.open_supervisor("/core/api/states") as response:
                     if response.status == 200:
                         return ENTITY_STATES_ADAPTER.validate_json(response.read())
                 return []
