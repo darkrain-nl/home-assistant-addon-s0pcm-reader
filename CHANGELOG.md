@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.12] - 2027-01-02
+### Changed
+- **Supervisor**: The app now calls the Supervisor API over its own Unix socket when available. Older Supervisors still use TCP with the token. The debug log shows which one is used.
+- **Dependencies**: Dependency updates (pydantic v2.14.4, pyyaml v6.0.5, Home Assistant base images).
+- **Repository**: All text files, including the AppArmor profile, now use LF line endings, enforced by `.gitattributes`. The profile's content is unchanged.
+
+### Fixed
+- **MQTT**: Diagnostic entity names no longer repeat the device name ("S0PCM Reader S0PCM Reader Status"). Existing entity IDs stay the same.
+
 ## [5.0.11] - 2026-11-15
 ### Changed
 - **Code Quality**: App options and the Supervisor MQTT service are now read into typed models, so every option is type-checked. An `options.json` that fails validation now logs an error and starts with default settings.

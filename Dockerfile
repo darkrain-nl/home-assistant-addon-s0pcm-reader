@@ -1,6 +1,6 @@
 # Default to amd64-base-python to satisfy OpenSSF Scorecard Pinned-Dependencies check.
 # The true base image is always injected by builder using build.yaml.
-ARG BUILD_FROM="ghcr.io/home-assistant/amd64-base-python:3.15-alpine3.24@sha256:b0e123122cfddad4265a96f9fa97433ba6368794ca2163b58043494ef7492ba8"
+ARG BUILD_FROM="ghcr.io/home-assistant/amd64-base-python:3.15-alpine3.24@sha256:45b4a2de4fb272c51fd67dc771c9a7eb64cd463a05d84dc193865dcda6e0ea12"
 FROM ${BUILD_FROM}
 
 ENV LD_PRELOAD="/usr/local/lib/libjemalloc.so.2"
@@ -9,7 +9,7 @@ WORKDIR /
 COPY pyproject.toml uv.lock /tmp/uv/
 COPY rootfs /
 
-COPY --from=ghcr.io/astral-sh/uv:0.13.8@sha256:5cc1805e2426484abca4ad46ea783bab281fdb225fd82d8ce6d66a81254bac85 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /bin/
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     cd /tmp/uv && uv export --frozen --no-dev --no-emit-project --no-hashes | \
