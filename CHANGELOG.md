@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.13-b0] - 2027-01-02
+### Changed
+- **Logging**: Stopping or updating the app no longer logs a restart warning. The warning now only appears when the app exits unexpectedly.
+
 ## [5.0.12] - 2027-01-02
 ### Changed
 - **Supervisor**: The app now calls the Supervisor API over its own Unix socket when available. Older Supervisors still use TCP with the token. The debug log shows which one is used.
