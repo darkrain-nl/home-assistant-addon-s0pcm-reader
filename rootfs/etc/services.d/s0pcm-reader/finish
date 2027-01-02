@@ -1,4 +1,7 @@
 #!/usr/bin/with-contenv bashio
 
-bashio::log.warning "S0PCM Reader exited with code: ${1} signal: ${2}"
-bashio::log.info "S6 will automatically restart the service..."
+if [[ "${1}" -eq 0 ]]; then
+    bashio::log.info "S0PCM Reader stopped."
+else
+    bashio::log.warning "S0PCM Reader exited with code: ${1} signal: ${2}, restarting..."
+fi
